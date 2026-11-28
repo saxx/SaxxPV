@@ -15,6 +15,7 @@ public class DayViewModelFactory(Db db, PricingService pricingService)
         var rows = await db.Readings
             .AsNoTracking()
             .Where(x => x.DateTime >= min && x.DateTime < max)
+            .OrderBy(x => x.DateTime)
             .ToListAsync();
 
         var currentReading = rows.MaxBy(x => x.DateTime);

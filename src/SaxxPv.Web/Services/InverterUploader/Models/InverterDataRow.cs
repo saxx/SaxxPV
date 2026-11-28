@@ -4,6 +4,12 @@ namespace SaxxPv.Web.Services.InverterUploader.Models;
 
 public class InverterDataRow
 {
+    /// <summary>
+    /// When the uploader script uploaded the reading (taken from the blob name, which is a Unix timestamp).
+    /// Preferred over <see cref="Timestamp"/>, which comes from the inverter's own clock and may be off, e.g. not switched to/from daylight saving time.
+    /// </summary>
+    [JsonIgnore] public DateTime? UploadedAtUtc { get; set; }
+
     [JsonPropertyName("Timestamp")] public string? Timestamp { get; set; }
     [JsonPropertyName("PV1 Voltage")] public string? Pv1Voltage { get; set; }
     [JsonPropertyName("PV1 Current")] public string? Pv1Current { get; set; }

@@ -1,3 +1,4 @@
+using Hangfire;
 using Hangfire.Console;
 using Hangfire.Server;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +9,7 @@ namespace SaxxPv.Web.Services;
 
 public class InverterUploaderToDbBackgroundJob(IServiceProvider services)
 {
+    [DisableConcurrentExecution(timeoutInSeconds: 25)]
     public async Task Run(PerformContext? context)
     {
         using var scope = services.CreateScope();
@@ -16,6 +18,8 @@ public class InverterUploaderToDbBackgroundJob(IServiceProvider services)
 
         context.WriteLine("Fetching results ...");
         var results = await inverterUploader.GetResults(true);
+
+        context.WriteLine($"Found {results.Count} new result(s).");
 
         foreach (var r in results.OrderBy(x => x.DateTime))
         {
@@ -69,22 +73,36 @@ public class InverterUploaderToDbBackgroundJob(IServiceProvider services)
                 }
             }
 
-            if (lastReading != null && lastReading.DateTime > newReading.DateTime)
+            if (lastReading != null && lastReading.DateTime >= newReading.DateTime)
             {
-                context.WriteLine("Reading is outdated.");
+                context.WriteLine($"Reading from {newReading.DateTime:yyyy-MM-dd HH:mm:ss} is not newer than the last reading from {lastReading.DateTime:yyyy-MM-dd HH:mm:ss}, skipping.");
                 continue;
             }
 
-            if (lastReading == null || !newReading.Equals(lastReading))
+            if (lastReading == null)
             {
-                context.WriteLine("Saving new reading to database ...");
+                context.WriteLine("No previous reading, saving new reading to database ...");
                 context.WriteLine(newReading.ToString());
                 await db.AddAsync(newReading);
             }
             else
             {
-                lastReading.DateTime = newReading.DateTime;
-                context.WriteLine("Reading already exists in database.");
+                context.WriteLine("Last reading in database (before) vs. new reading (after):");
+                context.WriteLine(newReading.DescribeChangesFrom(lastReading));
+
+                if (!newReading.Equals(lastReading))
+                {
+                    context.WriteLine("Reading has changed, saving new reading to database ...");
+                    await db.AddAsync(newReading);
+                }
+                else
+                {
+                    // DateTime is the primary key and can't be updated, so replace the last reading
+                    // to move it to the new timestamp - otherwise the latest reading would stay outdated
+                    context.WriteLine("Reading has not changed, moving last reading to new timestamp ...");
+                    db.Readings.Remove(lastReading);
+                    await db.AddAsync(newReading);
+                }
             }
 
             await db.SaveChangesAsync();

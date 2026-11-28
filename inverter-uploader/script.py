@@ -5,7 +5,7 @@ import json
 from azure.storage.blob import BlobServiceClient
 
 async def get_runtime_data():
-    ip_address = ''
+    ip_address = '192.168.100.32'
 
     inverter = await goodwe.connect(ip_address)
     runtime_data = await inverter.read_runtime_data()
@@ -26,11 +26,14 @@ async def get_runtime_data():
     container_client.upload_blob(name=f"{timestamp}.json", data=text, overwrite=True)
 
 while True:
+    start = time.perf_counter()
     try:
         print(f"Fetching & uploading ...", flush = True)
         asyncio.run(get_runtime_data())
-        print(f"Done. Sleeping ...", flush = True)
-        time.sleep(60)
+        duration_ms = int((time.perf_counter() - start) * 1000)
+        print(f"Done in {duration_ms} ms. Sleeping ...", flush = True)
+        time.sleep(30)
 
     except Exception as ex:
-        print(f"Ein Unglück ist widerfahren: {ex}", flush = True)
+        duration_ms = int((time.perf_counter() - start) * 1000)
+        print(f"An error occurred after {duration_ms} ms: {ex}", flush = True)

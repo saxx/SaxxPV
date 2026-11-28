@@ -31,7 +31,7 @@ builder.Services.AddHangfire(config =>
     config.UseSqlServerStorage(builder.Configuration.GetValue<string>("DatabaseConnectionString"));
     config.UseConsole();
 });
-builder.Services.AddHangfireServer(x => { });
+builder.Services.AddHangfireServer(x => x.SchedulePollingInterval = TimeSpan.FromSeconds(5));
 builder.Services.AddHealthChecks().AddDbContextCheck<Db>();
 
 var app = builder.Build();
@@ -64,5 +64,5 @@ app.UseHangfireDashboard("/hangfire", new DashboardOptions
         new HangfireAuthorizationFilter()
     ]
 });
-RecurringJob.AddOrUpdate("Fetch_Reading", () => new InverterUploaderToDbBackgroundJob(app.Services).Run(null!), Cron.Minutely);
+RecurringJob.AddOrUpdate("Fetch_Reading", () => new InverterUploaderToDbBackgroundJob(app.Services).Run(null!), "*/30 * * * * *");
 app.Run();

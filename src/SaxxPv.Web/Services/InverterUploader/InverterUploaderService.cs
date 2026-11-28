@@ -27,6 +27,7 @@ public class InverterUploaderService(IStorage storage)
                 var json = Encoding.UTF8.GetString(bytes);
                 var reading = JsonSerializer.Deserialize<InverterDataRow>(json);
                 if (reading == null) continue;
+                reading.UploadedAtUtc = ParseUnixTimestampFromFileName(f.Path[^1]);
                 result.Add(reading);
 
                 if (deleteAfterFetch) await storage.Delete(f.Path);
@@ -40,11 +41,18 @@ public class InverterUploaderService(IStorage storage)
         return result;
     }
 
+    private static DateTime? ParseUnixTimestampFromFileName(string fileName)
+    {
+        return long.TryParse(Path.GetFileNameWithoutExtension(fileName), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime
+            : null;
+    }
+
     private static Reading MapReadingToResult(InverterDataRow r)
     {
         var result = new Reading
         {
-            DateTime = DateTime.ParseExact(r.Timestamp!.Trim(), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture).CetToUtc(),
+            DateTime = r.UploadedAtUtc ?? DateTime.ParseExact(r.Timestamp!.Trim(), "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture).CetToUtc(),
             CurrentBatterySoc = ParsePercent(r.BatteryStateOfCharge),
             CurrentBattery = ParseW(r.BatteryPower),
             CurrentPv = ParseW(r.PvPower),

@@ -10,7 +10,7 @@
 @if (Model.IsCurrentDay && Model.ChartGrid.Any())
 {
     <h2 style="margin-top: -1rem; padding: 0 0 1rem;">
-        @Model.ChartGrid.LastOrDefault().Key.ToString("HH:mm")
+        @Model.LastSemsDateTime?.UtcToCet().ToString("HH:mm")
     </h2>
 }
 
