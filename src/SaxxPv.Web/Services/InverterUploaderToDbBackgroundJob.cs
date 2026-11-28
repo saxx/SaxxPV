@@ -7,15 +7,11 @@ using SaxxPv.Web.Services.InverterUploader;
 
 namespace SaxxPv.Web.Services;
 
-public class InverterUploaderToDbBackgroundJob(IServiceProvider services)
+public class InverterUploaderToDbBackgroundJob(Db db, InverterUploaderService inverterUploader)
 {
     [DisableConcurrentExecution(timeoutInSeconds: 25)]
     public async Task Run(PerformContext? context)
     {
-        using var scope = services.CreateScope();
-        await using var db = scope.ServiceProvider.GetRequiredService<Db>();
-        var inverterUploader = scope.ServiceProvider.GetRequiredService<InverterUploaderService>();
-
         context.WriteLine("Fetching results ...");
         var results = await inverterUploader.GetResults(true);
 

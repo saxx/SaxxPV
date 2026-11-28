@@ -6,19 +6,17 @@ using Hangfire.Console;
 using Microsoft.EntityFrameworkCore;
 using SaxxPv.Web;
 using SaxxPv.Web.Models.Database;
-using SaxxPv.Web.Models.Options;
 using SaxxPv.Web.Services;
 using SaxxPv.Web.Services.InverterUploader;
 using SaxxPv.Web.ViewModels.Home;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.Configure<TablesOptions>(builder.Configuration.GetSection("Tables"));
-builder.Services.Configure<SemsOptions>(builder.Configuration.GetSection("Sems"));
 builder.Services.AddTransient<DayViewModelFactory>();
 builder.Services.AddTransient<MonthViewModelFactory>();
 builder.Services.AddTransient<PricingService>();
 builder.Services.AddTransient<InverterUploaderService>();
+builder.Services.AddTransient<InverterUploaderToDbBackgroundJob>();
 builder.Services.AddBuddy().AddStorage(builder.Configuration.GetSection("Storage"));
 builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<Db>(options =>
@@ -64,5 +62,6 @@ app.UseHangfireDashboard("/hangfire", new DashboardOptions
         new HangfireAuthorizationFilter()
     ]
 });
-RecurringJob.AddOrUpdate("Fetch_Reading", () => new InverterUploaderToDbBackgroundJob(app.Services).Run(null!), "*/30 * * * * *");
+app.Services.GetRequiredService<IRecurringJobManager>()
+    .AddOrUpdate<InverterUploaderToDbBackgroundJob>("Fetch_Reading", x => x.Run(null), "*/30 * * * * *");
 app.Run();

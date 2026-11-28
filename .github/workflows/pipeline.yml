@@ -10,15 +10,11 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    env: # Or as an environment variable
-      Tables__ConnectionString: ${{ secrets.TABLES__CONNECTIONSTRING }}
-      Sems__Username: ${{ secrets.SEMS__USERNAME }}
-      Sems__Password: ${{ secrets.SEMS__PASSWORD }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
       - name: Setup .NET
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
       - name: Test
@@ -29,10 +25,10 @@ jobs:
     needs: test
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       - name: 'Login to ghcr'
-        uses: docker/login-action@v1
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -48,7 +44,7 @@ jobs:
           docker push ghcr.io/saxx/saxxpv:${{ env.VERSION }}
                   
       - name: Deploy to Azure
-        uses: azure/webapps-deploy@v2
+        uses: azure/webapps-deploy@v3
         with:
           app-name: saxxpv
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISHPROFILE }}

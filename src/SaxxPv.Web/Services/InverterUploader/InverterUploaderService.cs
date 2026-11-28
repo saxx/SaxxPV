@@ -96,9 +96,4 @@ public class InverterUploaderService(IStorage storage)
     {
         return int.Parse(s!.TrimEnd(' '), CultureInfo.InvariantCulture);
     }
-
-    private static double MustBePositive(double d)
-    {
-        return Math.Round(Math.Max(0, d), MidpointRounding.AwayFromZero);
-    }
 }
