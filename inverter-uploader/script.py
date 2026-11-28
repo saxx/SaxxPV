@@ -36,4 +36,5 @@ while True:
 
     except Exception as ex:
         duration_ms = int((time.perf_counter() - start) * 1000)
-        print(f"An error occurred after {duration_ms} ms: {ex}", flush = True)
+        print(f"Ein Unglück ist widerfahren nach {duration_ms} ms: {ex}", flush = True)
+        time.sleep(60)
